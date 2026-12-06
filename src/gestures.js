@@ -44,7 +44,8 @@ export function isPeace(lm) {
 // Máquina de estados del gesto "palma abierta -> puño" con la mano derecha:
 //   idle --(palma abierta sostenida)--> armed --(puño confirmado)--> emite "form"
 //   armed --(2 s sin palma abierta o se va la mano)--> idle
-// En paralelo, la ✌️ de la mano derecha emite "explode" una sola vez por pose (disparo por flanco).
+// En paralelo, la ✌️ de la mano derecha emite "explode" una sola vez por pose (disparo por flanco),
+// y la palma izquierda sostenida emite "clear" una sola vez por pose, con su avance en `charging`.
 export function createGestureDetector() {
   let state = "idle";
   let openSince = null;
@@ -52,27 +53,37 @@ export function createGestureDetector() {
   let fistFrames = 0;
   let peaceFrames = 0;
   let peaceFired = false;
+  let leftOpenSince = null;
+  let clearFired = false;
   let lastHands = null;
-  let lastResult = { events: [], armedHands: [] };
+  let lastResult = { events: [], armedHands: [], charging: [] };
 
-  function reset() {
+  // Solo la máquina palma -> puño (cuando la derecha sale o completa el gesto).
+  function resetFist() {
     state = "idle";
     openSince = null;
     fistFrames = 0;
+  }
+
+  // Todo, incluida la palma izquierda (tecla R).
+  function reset() {
+    resetFist();
     peaceFrames = 0;
     peaceFired = false;
+    leftOpenSince = null;
+    clearFired = false;
   }
 
   // Llamar en cada cuadro. Solo evalúa cuando hay una detección nueva (getHands() cambia de arreglo).
   function update(hands, now) {
-    if (hands === lastHands) return { events: [], armedHands: lastResult.armedHands };
+    if (hands === lastHands) return { events: [], armedHands: lastResult.armedHands, charging: lastResult.charging };
     lastHands = hands;
 
     const events = [];
     const right = hands.find((hand) => hand.handedness === "right");
 
     if (!right) {
-      reset();
+      resetFist();
     } else if (state === "idle") {
       if (isOpenPalm(right.worldLandmarks)) {
         openSince ??= now;
@@ -89,11 +100,11 @@ export function createGestureDetector() {
         fistFrames++;
         if (fistFrames >= CONFIG.fistConfirmFrames) {
           events.push({ type: "form", hand: right });
-          reset();
+          resetFist();
         }
       } else {
         fistFrames = 0;
-        if (now - lastOpen > CONFIG.armedTimeoutMs) reset();
+        if (now - lastOpen > CONFIG.armedTimeoutMs) resetFist();
       }
     }
 
@@ -108,7 +119,22 @@ export function createGestureDetector() {
       peaceFired = false;
     }
 
-    lastResult = { events, armedHands: state === "armed" ? [right] : [] };
+    const left = hands.find((hand) => hand.handedness === "left");
+    const charging = [];
+    if (left && isOpenPalm(left.worldLandmarks)) {
+      leftOpenSince ??= now;
+      const progress = Math.min((now - leftOpenSince) / CONFIG.clearHoldMs, 1);
+      if (progress >= 1 && !clearFired) {
+        events.push({ type: "clear", hand: left });
+        clearFired = true;
+      }
+      if (!clearFired) charging.push({ hand: left, progress });
+    } else {
+      leftOpenSince = null;
+      clearFired = false;
+    }
+
+    lastResult = { events, armedHands: state === "armed" ? [right] : [], charging };
     return lastResult;
   }
 

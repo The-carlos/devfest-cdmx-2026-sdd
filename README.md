@@ -11,7 +11,9 @@ Miles de partículas en los colores de Google flotan dispersas por la pantalla. 
 
 Con el texto formado, haz **✌️ con la mano derecha** (índice y medio separados en V, los demás dedos doblados) y las partículas explotan desde tu palma; en un par de segundos el texto se vuelve a armar solo. Para explotar otra vez, deshaz la ✌️ y repítela.
 
-La mano izquierda no activa los gestos. Si la app confunde tus manos, cambia `swapHandedness` a `true` en `src/config.js`.
+Para **limpiar la pantalla**, sostén la **palma izquierda** completamente abierta: un anillo de colores se llena sobre ella y, al completarse (1 segundo), el viento barre todas las partículas fuera de la pantalla. Si cierras la mano antes, no pasa nada. Con la pantalla limpia los demás gestos no hacen nada: presiona `R` para empezar de nuevo.
+
+Los gestos de formar y explotar son solo de la mano derecha. Si la app confunde tus manos, cambia `swapHandedness` a `true` en `src/config.js`.
 
 Construido siguiendo el flujo de [OpenSpec](https://github.com/Fission-AI/OpenSpec): las especificaciones viven en `openspec/specs/` y cada cambio (propuesta, diseño y tareas) en `openspec/changes/`.
 
@@ -43,7 +45,7 @@ Abre http://localhost:5173 y acepta el permiso de cámara.
 |-------|--------|
 | `F` | Entrar / salir de pantalla completa |
 | `C` | Mostrar / ocultar la vista previa de la cámara |
-| `R` | Reiniciar: dispersar las partículas para repetir el gesto |
+| `R` | Reiniciar desde cualquier estado (incluida la pantalla limpia): partículas dispersas, listas para repetir los gestos |
 
 ## Estructura
 
@@ -51,8 +53,8 @@ Abre http://localhost:5173 y acepta el permiso de cámara.
 src/
   main.js          arranque, loop de animación y teclas
   handTracking.js  cámara + MediaPipe -> getHands()
-  gestures.js      reglas de pose (palma abierta, puño, ✌️) y eventos de los gestos
-  particles.js     creación, física y render de la constelación (disperso / formado)
+  gestures.js      reglas de pose (palma abierta, puño, ✌️) y eventos de los gestos (ambas manos)
+  particles.js     creación, física y render de la constelación (disperso / formado / limpio)
   preview.js       vista previa de la cámara y marcadores de la palma
   config.js        constantes para afinar colores, fuerzas y radios
 ```

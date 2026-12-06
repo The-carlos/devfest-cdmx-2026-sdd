@@ -25,7 +25,8 @@ La constelación tiene dos estados (`formed` verdadero o falso) y `gestures.js` 
 En el modo `"cleared"`, cada cuadro cada partícula recibe una aceleración `CONFIG.clearForce` en la dirección que la aleja del punto donde estaba la palma (guardado al llamar `clear()`), con fricción baja (`CONFIG.clearDamping`) y sin rebote en los bordes. Una fuerza constante —en lugar de un solo empujón como la explosión— garantiza que **todas** salgan, incluso las lejanas a la palma.
 - La partícula que está justo en la palma toma una dirección al azar.
 - Las partículas fuera de la pantalla se siguen moviendo pero no importa; con 7000 partículas el costo es el mismo que hoy.
-- Con `clearForce = 0.6` y `clearDamping = 0.97`, la velocidad límite es ≈ 20 px/cuadro: el viaje más largo (≈ diagonal de 1080p, 2200 px) toma ≈ 1.6 s, dentro de los 2 s de la spec. Se mide en la verificación.
+- Con `clearDamping = 0.97`, la velocidad límite es ≈ 32 × `clearForce` px/cuadro. *Calibración durante la implementación:* con `clearForce = 0.6` (≈ 20 px/cuadro) la pantalla tardó **1.78 s** en vaciarse desde el texto formado — el cálculo inicial (≈ 1.6 s) no contaba la aceleración desde velocidad cero —, demasiado cerca de los 2 s de la spec; se subió a `0.8`.
+- Las partículas que ya salieron de la vista se congelan junto al borde: si siguieran volando, al presionar `R` minutos después regresarían desde miles de píxeles y entrarían de golpe.
 - Las manos no empujan en este modo (no hay nada que empujar en pantalla).
 
 ### 3. Palma izquierda sostenida en `gestures.js`

@@ -66,7 +66,7 @@ export function createPreview(container, video, canvas) {
 
 // Indicador sutil de cada palma sobre la constelación, para que el público vea qué detecta la cámara.
 // Las manos "armadas" (palma abierta reconocida, esperando el puño) llevan un anillo giratorio con los colores de Google.
-export function drawPalmMarkers(ctx, hands, armedHands = []) {
+export function drawPalmMarkers(ctx, hands, armedHands = [], charging = []) {
   for (const hand of hands) {
     const { palm } = hand;
     if (armedHands.includes(hand)) {
@@ -80,7 +80,28 @@ export function drawPalmMarkers(ctx, hands, armedHands = []) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
     ctx.stroke();
+
+    const charge = charging.find((c) => c.hand === hand);
+    if (charge) drawProgressRing(ctx, palm, charge.progress);
   }
+}
+
+// Anillo que se llena en sentido horario desde arriba; cada cuarto con un color de Google.
+function drawProgressRing(ctx, palm, progress) {
+  const radius = 34;
+  const quarter = Math.PI / 2;
+  const top = -quarter;
+  const end = top + progress * Math.PI * 2;
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  CONFIG.colors.forEach((color, i) => {
+    const start = top + i * quarter;
+    if (start >= end) return;
+    ctx.beginPath();
+    ctx.arc(palm.x, palm.y, radius, start, Math.min(start + quarter, end));
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  });
 }
 
 function drawArmedRing(ctx, palm) {

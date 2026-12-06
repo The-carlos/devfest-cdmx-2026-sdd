@@ -11,7 +11,9 @@ export async function createConstellation(canvas) {
   let width = 0;
   let height = 0;
   let count = 0;
-  let formed = false; // disperso al iniciar; el gesto de formación lo cambia a true
+  let mode = "scattered"; // "scattered" (al iniciar) | "formed" (texto) | "cleared" (pantalla limpia)
+  let clearX = 0; // punto desde donde sopla el viento del barrido
+  let clearY = 0;
 
   // Structure of Arrays: un arreglo tipado por propiedad, sin miles de objetos.
   let x, y, vx, vy, homeX, homeY, color, phase;
@@ -82,6 +84,11 @@ export async function createConstellation(canvas) {
         vy[i] = prev.vy[i];
         color[i] = prev.color[i];
         phase[i] = prev.phase[i];
+      } else if (mode === "cleared") {
+        x[i] = -width; // con la pantalla limpia, las nuevas nacen fuera de la vista
+        y[i] = -height;
+        color[i] = Math.floor(Math.random() * CONFIG.colors.length);
+        phase[i] = Math.random() * Math.PI * 2;
       } else {
         x[i] = Math.random() * width;
         y[i] = Math.random() * height;
@@ -90,7 +97,7 @@ export async function createConstellation(canvas) {
       }
     }
     count = newCount;
-    if (!formed) spreadAcrossScreen();
+    if (mode === "scattered") spreadAcrossScreen();
   }
 
   // Da a cada partícula la velocidad justa para deslizarse (con la fricción del estado disperso)
@@ -105,18 +112,26 @@ export async function createConstellation(canvas) {
 
   // Forma el texto: con el resorte activo, cada partícula viaja a su lugar desde donde esté.
   function form() {
-    formed = true;
+    if (mode === "scattered") mode = "formed";
   }
 
-  // Regresa al estado disperso.
+  // Regresa al estado disperso desde cualquier estado; desde la pantalla limpia, regresan volando desde fuera.
   function scatter() {
-    formed = false;
+    mode = "scattered";
     spreadAcrossScreen();
+  }
+
+  // Limpia la pantalla: un viento constante desde (x, y) saca a todas las partículas y ya no regresan.
+  function clear(cx, cy) {
+    if (mode === "cleared") return;
+    mode = "cleared";
+    clearX = cx;
+    clearY = cy;
   }
 
   // Explota desde (x, y): un empujón de velocidad hacia afuera, mayor cerca del punto. El resorte las regresa solas.
   function explode(cx, cy) {
-    if (!formed) return;
+    if (mode !== "formed") return;
     const reach = Math.min(width, height) / 2;
     for (let i = 0; i < count; i++) {
       const dx = x[i] - cx;
@@ -131,14 +146,37 @@ export async function createConstellation(canvas) {
 
   // Un paso de física. Formado: resorte hacia el texto + ruido de reposo.
   // Disperso: deriva lenta y rebote en los bordes. En ambos: repulsión y viento de cada mano.
+  // Pantalla limpia: viento constante hacia afuera desde el punto del barrido, sin manos ni bordes.
   function update(hands, time) {
-    const { spring, idleNoise, driftForce, handForce, windForce } = CONFIG;
-    const damping = formed ? CONFIG.damping : CONFIG.driftDamping;
+    const { spring, idleNoise, driftForce, handForce, windForce, clearForce } = CONFIG;
+    const formed = mode === "formed";
+    const cleared = mode === "cleared";
+    const damping = formed ? CONFIG.damping : cleared ? CONFIG.clearDamping : CONFIG.driftDamping;
     const radius = Math.min(width, height) * CONFIG.handRadiusRatio;
     const radius2 = radius * radius;
 
     for (let i = 0; i < count; i++) {
       let fx, fy;
+      if (cleared) {
+        // Ya fuera de la vista: se quedan quietas junto al borde para que R las traiga de regreso desde ahí.
+        const margin = CONFIG.particleSize * 4;
+        if (x[i] < -margin || x[i] > width + margin || y[i] < -margin || y[i] > height + margin) continue;
+        let dx = x[i] - clearX;
+        let dy = y[i] - clearY;
+        const d = Math.hypot(dx, dy);
+        if (d < 1) {
+          dx = Math.cos(phase[i]); // justo en la palma: dirección al azar (fija por partícula)
+          dy = Math.sin(phase[i]);
+        } else {
+          dx /= d;
+          dy /= d;
+        }
+        vx[i] = (vx[i] + dx * clearForce) * damping;
+        vy[i] = (vy[i] + dy * clearForce) * damping;
+        x[i] += vx[i];
+        y[i] += vy[i];
+        continue;
+      }
       if (formed) {
         fx = (homeX[i] - x[i]) * spring + Math.cos(time * 0.0015 + phase[i]) * idleNoise;
         fy = (homeY[i] - y[i]) * spring + Math.sin(time * 0.0013 + phase[i] * 1.7) * idleNoise;
@@ -205,11 +243,15 @@ export async function createConstellation(canvas) {
     form,
     scatter,
     explode,
+    clear,
     get count() {
       return count;
     },
     get formed() {
-      return formed;
+      return mode === "formed";
+    },
+    get mode() {
+      return mode;
     },
   };
 }

@@ -37,7 +37,7 @@ async function main() {
     constellation.layout();
   });
 
-  // Teclas del modo presentación: F = pantalla completa, C = vista previa de la cámara, R = reiniciar (dispersar).
+  // Teclas del modo presentación: F = pantalla completa, C = vista previa de la cámara, R = reiniciar (desde cualquier estado).
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
     if (key === "f") {
@@ -71,15 +71,16 @@ async function main() {
     const hands = tracker ? tracker.getHands() : [];
 
     // Gestos -> acciones de la constelación.
-    const { events, armedHands } = gestures.update(hands, time);
+    const { events, armedHands, charging } = gestures.update(hands, time);
     for (const event of events) {
       if (event.type === "form") constellation.form();
       if (event.type === "explode") constellation.explode(event.hand.palm.x, event.hand.palm.y);
+      if (event.type === "clear") constellation.clear(event.hand.palm.x, event.hand.palm.y);
     }
 
     constellation.update(hands, time);
     constellation.draw();
-    drawPalmMarkers(ctx, hands, armedHands);
+    drawPalmMarkers(ctx, hands, armedHands, charging);
     glowCtx.drawImage(canvas, 0, 0, glow.width, glow.height);
     preview.draw(hands);
     requestAnimationFrame(frame);

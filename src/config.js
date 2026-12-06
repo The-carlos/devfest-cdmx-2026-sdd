@@ -25,6 +25,10 @@ export const CONFIG = {
   driftForce: 0.04, // empuje de la deriva lenta
   driftDamping: 0.95, // fricción del estado disperso
 
+  // Pantalla limpia (barrido con la palma izquierda)
+  clearForce: 0.8, // aceleración del viento que saca a las partículas
+  clearDamping: 0.97, // fricción del barrido (velocidad límite = clearForce * damping / (1 - damping))
+
   // Gestos (reglas sobre landmarks 3D, ver gestures.js)
   swapHandedness: false, // true si la cámara reporta la mano derecha como izquierda
   fingerExtendedRatio: 1.1, // punta/PIP respecto a la muñeca por encima de esto = dedo extendido (mano abierta real: 1.14–1.30)
@@ -34,6 +38,7 @@ export const CONFIG = {
   armedTimeoutMs: 2000, // tiempo para cerrar el puño después de abrir la palma
   fistConfirmFrames: 2, // detecciones seguidas con puño para confirmar
   peaceConfirmFrames: 3, // detecciones seguidas con ✌️ para explotar (filtra la ✌️ fugaz al cerrar el puño)
+  clearHoldMs: 1000, // tiempo que la palma izquierda debe sostenerse abierta para limpiar la pantalla
   explosionForce: 40, // velocidad inicial de las partículas más cercanas a la palma al explotar
 
   // Detección de manos (recursos locales, sin CDN)
