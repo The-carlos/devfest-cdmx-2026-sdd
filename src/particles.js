@@ -1,0 +1,151 @@
+import { CONFIG } from "./config.js";
+
+// Constelación: el texto "DevFest CDMX" formado por partículas que las manos dispersan como viento.
+export async function createConstellation(canvas) {
+  const ctx = canvas.getContext("2d");
+  const fontSpec = (size) => CONFIG.font.replace("{size}", size);
+
+  // Sin esto el canvas dibujaría con la fuente de respaldo y las partículas formarían otra tipografía.
+  await document.fonts.load(fontSpec(100));
+
+  let width = 0;
+  let height = 0;
+  let count = 0;
+
+  // Structure of Arrays: un arreglo tipado por propiedad, sin miles de objetos.
+  let x, y, vx, vy, homeX, homeY, color, phase;
+
+  // Dibuja el texto en un canvas oculto y regresa los puntos opacos como [x0, y0, x1, y1, ...].
+  function sampleText() {
+    const off = document.createElement("canvas");
+    off.width = width;
+    off.height = height;
+    const octx = off.getContext("2d", { willReadFrequently: true });
+
+    octx.font = fontSpec(100);
+    const fontSize = (100 * width * CONFIG.textWidthRatio) / octx.measureText(CONFIG.text).width;
+    octx.font = fontSpec(Math.min(fontSize, height * 0.45));
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.fillStyle = "#fff";
+    octx.fillText(CONFIG.text, width / 2, height / 2);
+
+    const data = octx.getImageData(0, 0, width, height).data;
+    let opaque = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 128) opaque++;
+    // Paso fraccionario: así el número de partículas queda cerca del objetivo en cualquier tamaño de ventana.
+    const step = Math.max(1, Math.sqrt(opaque / CONFIG.targetParticles));
+
+    const points = [];
+    for (let fy = 0; fy < height; fy += step) {
+      for (let fx = 0; fx < width; fx += step) {
+        const px = Math.round(fx);
+        const py = Math.round(fy);
+        if (data[(py * width + px) * 4 + 3] > 128) points.push(px, py);
+      }
+    }
+    // Revolver los puntos para que, al reacomodarse, las partículas crucen la pantalla en vez de deslizarse en bloque.
+    for (let i = points.length / 2 - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [points[2 * i], points[2 * j]] = [points[2 * j], points[2 * i]];
+      [points[2 * i + 1], points[2 * j + 1]] = [points[2 * j + 1], points[2 * i + 1]];
+    }
+    return points;
+  }
+
+  // Recalcula las posiciones en el texto. Las partículas existentes conservan su posición y viajan a su nuevo lugar;
+  // las nuevas aparecen en un punto al azar de la pantalla.
+  function layout() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const points = sampleText();
+    const newCount = points.length / 2;
+
+    const prev = { x, y, vx, vy, color, phase, count };
+    x = new Float32Array(newCount);
+    y = new Float32Array(newCount);
+    vx = new Float32Array(newCount);
+    vy = new Float32Array(newCount);
+    homeX = new Float32Array(newCount);
+    homeY = new Float32Array(newCount);
+    color = new Uint8Array(newCount);
+    phase = new Float32Array(newCount);
+
+    for (let i = 0; i < newCount; i++) {
+      homeX[i] = points[2 * i];
+      homeY[i] = points[2 * i + 1];
+      if (i < prev.count) {
+        x[i] = prev.x[i];
+        y[i] = prev.y[i];
+        vx[i] = prev.vx[i];
+        vy[i] = prev.vy[i];
+        color[i] = prev.color[i];
+        phase[i] = prev.phase[i];
+      } else {
+        x[i] = Math.random() * width;
+        y[i] = Math.random() * height;
+        color[i] = Math.floor(Math.random() * CONFIG.colors.length);
+        phase[i] = Math.random() * Math.PI * 2;
+      }
+    }
+    count = newCount;
+  }
+
+  // Un paso de física: resorte hacia el texto + ruido de reposo + repulsión y viento de cada mano.
+  function update(hands, time) {
+    const { spring, damping, idleNoise, handForce, windForce } = CONFIG;
+    const radius = Math.min(width, height) * CONFIG.handRadiusRatio;
+    const radius2 = radius * radius;
+
+    for (let i = 0; i < count; i++) {
+      let fx = (homeX[i] - x[i]) * spring + Math.cos(time * 0.0015 + phase[i]) * idleNoise;
+      let fy = (homeY[i] - y[i]) * spring + Math.sin(time * 0.0013 + phase[i] * 1.7) * idleNoise;
+
+      for (const { palm } of hands) {
+        const dx = x[i] - palm.x;
+        const dy = y[i] - palm.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < radius2 && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          const falloff = (1 - d / radius) ** 2; // más fuerte cuanto más cerca de la palma
+          fx += (dx / d) * handForce * falloff + palm.vx * windForce * falloff;
+          fy += (dy / d) * handForce * falloff + palm.vy * windForce * falloff;
+        }
+      }
+
+      vx[i] = (vx[i] + fx) * damping;
+      vy[i] = (vy[i] + fy) * damping;
+      x[i] += vx[i];
+      y[i] += vy[i];
+    }
+  }
+
+  // Render agrupado por color (4 cambios de fillStyle por cuadro). El fondo semitransparente deja un rastro sutil.
+  function draw() {
+    const [r, g, b] = CONFIG.background;
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${CONFIG.trailAlpha})`;
+    ctx.fillRect(0, 0, width, height);
+
+    const size = CONFIG.particleSize;
+    const half = size / 2;
+    for (let c = 0; c < CONFIG.colors.length; c++) {
+      ctx.fillStyle = CONFIG.colors[c];
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        if (color[i] === c) ctx.rect(x[i] - half, y[i] - half, size, size);
+      }
+      ctx.fill();
+    }
+  }
+
+  layout();
+
+  return {
+    layout,
+    update,
+    draw,
+    get count() {
+      return count;
+    },
+  };
+}

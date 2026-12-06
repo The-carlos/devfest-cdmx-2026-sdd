@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Se genera en postinstall desde node_modules/@mediapipe/tasks-vision/wasm
+public/wasm/
+.DS_Store

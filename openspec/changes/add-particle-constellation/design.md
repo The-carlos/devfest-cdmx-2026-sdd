@@ -26,7 +26,8 @@ Restricciones que moldean el diseño:
 
 ### 2. Canvas 2D para las partículas (no WebGL)
 - **Por qué:** el código es mucho más legible para el público y para el agente en los ciclos en vivo. Con ~8,000 partículas dibujadas como rectángulos pequeños, **agrupadas por color** (4 cambios de `fillStyle` por cuadro, no 8,000), Canvas 2D alcanza 60 fps.
-- **Brillo:** `globalCompositeOperation = "lighter"` y un rastro sutil (fondo semitransparente en cada cuadro) para un efecto de neón sin shaders.
+- **Brillo:** las partículas se dibujan con su color exacto (`source-over`) sobre un rastro sutil (fondo semitransparente en cada cuadro). El efecto de neón viene de una segunda capa `#glow`: una copia de la escena a 1/4 de resolución, desenfocada con CSS (`blur` + `contrast` para dejar el fondo en negro) y sumada encima con `mix-blend-mode: screen`.
+  - *Ajuste durante la implementación:* la idea original era dibujar con `lighter`, pero combinado con el rastro cada partícula se sumaba sobre su propio residuo y los colores se saturaban hacia blanco, perdiendo los colores de Google.
 - **Alternativas:** WebGL/Three.js (más rendimiento, pero mucho más código y una dependencia grande). Queda como plan B si no se alcanzan los 30 fps (ver Risks).
 
 ### 3. Datos de partículas en arreglos tipados (Structure of Arrays)
@@ -34,7 +35,7 @@ Restricciones que moldean el diseño:
 - **Por qué:** evita crear miles de objetos y la presión del recolector de basura, que provoca tirones en la animación.
 
 ### 4. Formar el texto muestreando un canvas fuera de pantalla
-- Se dibuja "DevFest CDMX" en un canvas oculto del tamaño de la ventana, se lee con `getImageData` y se toma un punto cada N píxeles donde el texto es opaco. Cada punto es la posición "home" de una partícula. N se ajusta para quedar en el rango de partículas objetivo.
+- Se dibuja "DevFest CDMX" en un canvas oculto del tamaño de la ventana, se lee con `getImageData` y se toma un punto cada N píxeles donde el texto es opaco. Cada punto es la posición "home" de una partícula. N es **fraccionario** y se calcula a partir del área opaca, para que el número de partículas quede cerca del objetivo en cualquier tamaño de ventana (con N entero, a 1100 px de ancho salían ~9,800 partículas).
 - Al cambiar el tamaño de la ventana se recalculan las posiciones home y las partículas viajan hacia ellas (cumple el escenario de cambio de tamaño con una transición bonita en vez de un salto).
 
 ### 5. Física: resorte + amortiguamiento + repulsión + ruido
@@ -66,7 +67,8 @@ src/
   main.js            arranque, loop de animación, teclas (F, C)
   handTracking.js    cámara + HandLandmarker -> getHands()
   particles.js       creación, física y render de la constelación
-  preview.js         vista previa de la cámara con el esqueleto
+  preview.js         vista previa de la cámara con el esqueleto + marcadores de la palma
+  style.css          capas, vista previa y aviso
   config.js          constantes (colores, texto, radios, fuerzas)
 ```
 Contrato de `getHands()`, el punto de extensión para los gestos de los siguientes changes:
