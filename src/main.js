@@ -2,6 +2,7 @@ import "@fontsource/google-sans/latin-700.css";
 import { CONFIG } from "./config.js";
 import { createConstellation } from "./particles.js";
 import { startHandTracking } from "./handTracking.js";
+import { createGestureDetector } from "./gestures.js";
 import { createPreview, drawPalmMarkers } from "./preview.js";
 
 const canvas = document.getElementById("stage");
@@ -26,26 +27,30 @@ function showNotice(text) {
   notice.hidden = !text;
 }
 
-// Teclas del modo presentación: F = pantalla completa, C = vista previa de la cámara.
-window.addEventListener("keydown", (e) => {
-  const key = e.key.toLowerCase();
-  if (key === "f") {
-    const request = document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen();
-    request.catch((err) => console.warn("[main] Pantalla completa no disponible:", err));
-  } else if (key === "c") {
-    preview.toggle();
-  }
-});
-
 async function main() {
   resizeCanvas();
   const constellation = await createConstellation(canvas);
+  const gestures = createGestureDetector();
 
   window.addEventListener("resize", () => {
     resizeCanvas();
     constellation.layout();
+  });
+
+  // Teclas del modo presentación: F = pantalla completa, C = vista previa de la cámara, R = reiniciar (dispersar).
+  window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (key === "f") {
+      const request = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+      request.catch((err) => console.warn("[main] Pantalla completa no disponible:", err));
+    } else if (key === "c") {
+      preview.toggle();
+    } else if (key === "r") {
+      constellation.scatter();
+      gestures.reset();
+    }
   });
 
   // Sin cámara, la constelación sigue animada con hands = [].
@@ -64,16 +69,23 @@ async function main() {
 
   function frame(time) {
     const hands = tracker ? tracker.getHands() : [];
+
+    // Gestos -> acciones de la constelación.
+    const { events, armedHands } = gestures.update(hands, time);
+    for (const event of events) {
+      if (event.type === "form") constellation.form();
+    }
+
     constellation.update(hands, time);
     constellation.draw();
-    drawPalmMarkers(ctx, hands);
+    drawPalmMarkers(ctx, hands, armedHands);
     glowCtx.drawImage(canvas, 0, 0, glow.width, glow.height);
     preview.draw(hands);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  window.__constellation = constellation; // para depurar desde la consola
+  window.__app = { constellation, gestures, getHands: () => (tracker ? tracker.getHands() : []) }; // para depurar desde la consola
 }
 
 main();

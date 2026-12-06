@@ -21,6 +21,19 @@ export const CONFIG = {
   handForce: 3, // empuje hacia afuera desde la palma
   windForce: 0.15, // empuje extra según la velocidad de la mano
 
+  // Estado disperso (antes de formar el texto)
+  driftForce: 0.04, // empuje de la deriva lenta
+  driftDamping: 0.95, // fricción del estado disperso
+
+  // Gestos (reglas sobre landmarks 3D, ver gestures.js)
+  swapHandedness: false, // true si la cámara reporta la mano derecha como izquierda
+  fingerExtendedRatio: 1.1, // punta/PIP respecto a la muñeca por encima de esto = dedo extendido (mano abierta real: 1.14–1.30)
+  fingerFoldedRatio: 1.0, // por debajo de esto = dedo doblado
+  thumbStraightness: 0.9, // pulgar extendido si está casi recto (1 = recto)
+  palmHoldMs: 200, // tiempo que la palma debe sostenerse abierta para "armar" el gesto
+  armedTimeoutMs: 2000, // tiempo para cerrar el puño después de abrir la palma
+  fistConfirmFrames: 2, // detecciones seguidas con puño para confirmar
+
   // Detección de manos (recursos locales, sin CDN)
   modelPath: "/models/hand_landmarker.task",
   wasmPath: "/wasm",

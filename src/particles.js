@@ -11,6 +11,7 @@ export async function createConstellation(canvas) {
   let width = 0;
   let height = 0;
   let count = 0;
+  let formed = false; // disperso al iniciar; el gesto de formación lo cambia a true
 
   // Structure of Arrays: un arreglo tipado por propiedad, sin miles de objetos.
   let x, y, vx, vy, homeX, homeY, color, phase;
@@ -89,17 +90,48 @@ export async function createConstellation(canvas) {
       }
     }
     count = newCount;
+    if (!formed) spreadAcrossScreen();
   }
 
-  // Un paso de física: resorte hacia el texto + ruido de reposo + repulsión y viento de cada mano.
+  // Da a cada partícula la velocidad justa para deslizarse (con la fricción del estado disperso)
+  // hasta un punto al azar de la pantalla.
+  function spreadAcrossScreen() {
+    const friction = 1 - CONFIG.driftDamping;
+    for (let i = 0; i < count; i++) {
+      vx[i] = (Math.random() * width - x[i]) * friction;
+      vy[i] = (Math.random() * height - y[i]) * friction;
+    }
+  }
+
+  // Forma el texto: con el resorte activo, cada partícula viaja a su lugar desde donde esté.
+  function form() {
+    formed = true;
+  }
+
+  // Regresa al estado disperso.
+  function scatter() {
+    formed = false;
+    spreadAcrossScreen();
+  }
+
+  // Un paso de física. Formado: resorte hacia el texto + ruido de reposo.
+  // Disperso: deriva lenta y rebote en los bordes. En ambos: repulsión y viento de cada mano.
   function update(hands, time) {
-    const { spring, damping, idleNoise, handForce, windForce } = CONFIG;
+    const { spring, idleNoise, driftForce, handForce, windForce } = CONFIG;
+    const damping = formed ? CONFIG.damping : CONFIG.driftDamping;
     const radius = Math.min(width, height) * CONFIG.handRadiusRatio;
     const radius2 = radius * radius;
 
     for (let i = 0; i < count; i++) {
-      let fx = (homeX[i] - x[i]) * spring + Math.cos(time * 0.0015 + phase[i]) * idleNoise;
-      let fy = (homeY[i] - y[i]) * spring + Math.sin(time * 0.0013 + phase[i] * 1.7) * idleNoise;
+      let fx, fy;
+      if (formed) {
+        fx = (homeX[i] - x[i]) * spring + Math.cos(time * 0.0015 + phase[i]) * idleNoise;
+        fy = (homeY[i] - y[i]) * spring + Math.sin(time * 0.0013 + phase[i] * 1.7) * idleNoise;
+      } else {
+        const angle = phase[i] + time * 0.0004 * (1 + (i % 3)); // cada partícula gira su rumbo a su ritmo
+        fx = Math.cos(angle) * driftForce;
+        fy = Math.sin(angle) * driftForce;
+      }
 
       for (const { palm } of hands) {
         const dx = x[i] - palm.x;
@@ -117,6 +149,17 @@ export async function createConstellation(canvas) {
       vy[i] = (vy[i] + fy) * damping;
       x[i] += vx[i];
       y[i] += vy[i];
+
+      if (!formed) {
+        if (x[i] < 0 || x[i] > width) {
+          x[i] = Math.min(Math.max(x[i], 0), width);
+          vx[i] = -vx[i];
+        }
+        if (y[i] < 0 || y[i] > height) {
+          y[i] = Math.min(Math.max(y[i], 0), height);
+          vy[i] = -vy[i];
+        }
+      }
     }
   }
 
@@ -144,8 +187,13 @@ export async function createConstellation(canvas) {
     layout,
     update,
     draw,
+    form,
+    scatter,
     get count() {
       return count;
+    },
+    get formed() {
+      return formed;
     },
   };
 }

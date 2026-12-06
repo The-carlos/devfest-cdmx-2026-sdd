@@ -37,7 +37,7 @@ export async function startHandTracking(video) {
   // Convierte un resultado crudo de MediaPipe al contrato de getHands(): en espejo, en pantalla y suavizado.
   function toHands(result, now) {
     const dt = Math.max(now - lastDetection, 1);
-    const next = result.landmarks.map((raw) => {
+    const next = result.landmarks.map((raw, i) => {
       const landmarks = raw.map(({ x, y, z }) => ({ x: 1 - x, y, z }));
       let px = 0;
       let py = 0;
@@ -59,7 +59,11 @@ export async function startHandTracking(video) {
       const vx = prev ? ((x - prev.palm.x) / dt) * FRAME_MS : 0;
       const vy = prev ? ((y - prev.palm.y) / dt) * FRAME_MS : 0;
 
-      return { palm: { x, y, vx, vy }, landmarks };
+      // El modelo recibe el video sin espejo, así que la etiqueta es la mano de la persona.
+      let handedness = result.handedness[i][0].categoryName.toLowerCase();
+      if (CONFIG.swapHandedness) handedness = handedness === "right" ? "left" : "right";
+
+      return { palm: { x, y, vx, vy }, landmarks, worldLandmarks: result.worldLandmarks[i], handedness };
     });
     lastDetection = now;
     return next;

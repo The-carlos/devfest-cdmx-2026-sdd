@@ -25,9 +25,10 @@ Este change introduce el **primer gesto** del proyecto. El siguiente change (✌
 ### 2. Clasificación de pose con landmarks 3D del mundo (`worldLandmarks`)
 - Se usan los `worldLandmarks` (metros, 3D, centrados en la mano) en lugar de los normalizados: no dependen de la proporción del video ni de la distancia a la cámara, y siguen siendo válidos si la mano está algo girada hacia la cámara.
 - Se agregan al contrato de `getHands()` como `worldLandmarks`.
-- **Dedo extendido** (índice, medio, anular, meñique): la punta está claramente más lejos de la muñeca que la articulación media → `dist(muñeca, punta) > dist(muñeca, PIP) × 1.15`.
+- **Dedo extendido** (índice, medio, anular, meñique): la punta está claramente más lejos de la muñeca que la articulación media → `dist(muñeca, punta) > dist(muñeca, PIP) × 1.10`.
 - **Dedo doblado:** `dist(muñeca, punta) < dist(muñeca, PIP)`.
-- **Pulgar extendido:** la punta del pulgar está lejos de la base del índice → `dist(punta_pulgar, MCP_índice) > dist(IP_pulgar, MCP_índice) × 1.2`.
+- **Pulgar extendido:** el pulgar está casi recto → `dist(MCP, punta) / (dist(MCP, IP) + dist(IP, punta)) > 0.9`.
+- *Calibración durante la implementación* (imagen de prueba de MediaPipe, manos abiertas reales): los dedos extendidos dan proporciones de 1.14–1.30, no ~1.35 como se estimó, así que el umbral bajó de 1.15 a 1.10. La regla original del pulgar (distancia a la base del índice) daba 0.95–1.11 en pulgares extendidos y no separaba los casos; la rectitud del pulgar da 0.93–0.99 en pulgares extendidos y baja al doblarse en la articulación. Los umbrales finales se confirman con la mano del ponente (tareas 5.x).
 - **Palma abierta** = los 5 dedos extendidos. **Puño** = los 4 dedos (sin pulgar) doblados; el pulgar se ignora porque cada persona lo cierra distinto.
 - **Alternativas:** el `GestureRecognizer` de MediaPipe (trae "Open_Palm" y "Closed_Fist" ya entrenados) — agrega un segundo modelo de ~8 MB y una segunda inferencia por cuadro, y oculta la lógica que justamente queremos que el público vea y extienda en vivo. Reglas sobre landmarks 2D normalizados — se distorsionan con la proporción 16:9 y con la rotación.
 
@@ -71,5 +72,5 @@ El ciclo ✌️ en vivo solo necesitará: una función `isPeace(worldLandmarks)`
 
 - **[La lateralidad sale invertida con la cámara/navegador del evento]** → `CONFIG.swapHandedness`; incluido como verificación en las tareas.
 - **[Umbrales de dedos fallan con manos pequeñas o en ángulo]** → Umbrales en `CONFIG`; probar en el ensayo con la mano de frente a ~1 m de la cámara, que es la postura del escenario.
-- **[Un puño se detecta como palma con dedos a medio cerrar y viceversa]** → La histéresis (umbral de "extendido" 1.15× vs. "doblado" 1.0×) deja una zona muerta donde la mano no es ni palma ni puño.
+- **[Un puño se detecta como palma con dedos a medio cerrar y viceversa]** → La histéresis (umbral de "extendido" 1.10× vs. "doblado" 1.0×) deja una zona muerta donde la mano no es ni palma ni puño.
 - **[El estado disperso con rebote se ve "encerrado"]** → Ajustable en el ensayo; alternativa: que las partículas den la vuelta por el borde opuesto. No cambia la spec.

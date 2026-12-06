@@ -2,7 +2,14 @@
 
 Demo web para la charla **"Stop Vibe Coding, Start Spec Coding: Spec-Driven Development with AI Agents and OpenSpec"** (DevFest CDMX 2026).
 
-El texto "DevFest CDMX" está formado por miles de partículas en los colores de Google. La cámara detecta tus manos con el `hand_landmarker` de MediaPipe directamente en el navegador, y tus manos dispersan las partículas como si fueran viento.
+Miles de partículas en los colores de Google flotan dispersas por la pantalla. La cámara detecta tus manos con el `hand_landmarker` de MediaPipe directamente en el navegador: **abre la palma de tu mano derecha y ciérrala en puño** para que las partículas formen "DevFest CDMX". Después, tus manos dispersan las partículas como si fueran viento y estas regresan a su lugar.
+
+## El gesto
+
+1. Muestra tu **mano derecha** a la cámara con la palma completamente abierta (los cinco dedos extendidos). Cuando la app la reconoce, aparece un anillo con los colores de Google sobre tu palma.
+2. Antes de 2 segundos, **cierra la mano en puño**: se forma el texto.
+
+La mano izquierda no activa el gesto. Si la app confunde tus manos, cambia `swapHandedness` a `true` en `src/config.js`.
 
 Construido siguiendo el flujo de [OpenSpec](https://github.com/Fission-AI/OpenSpec): las especificaciones viven en `openspec/specs/` y cada cambio (propuesta, diseño y tareas) en `openspec/changes/`.
 
@@ -34,6 +41,7 @@ Abre http://localhost:5173 y acepta el permiso de cámara.
 |-------|--------|
 | `F` | Entrar / salir de pantalla completa |
 | `C` | Mostrar / ocultar la vista previa de la cámara |
+| `R` | Reiniciar: dispersar las partículas para repetir el gesto |
 
 ## Estructura
 
@@ -41,7 +49,8 @@ Abre http://localhost:5173 y acepta el permiso de cámara.
 src/
   main.js          arranque, loop de animación y teclas
   handTracking.js  cámara + MediaPipe -> getHands()
-  particles.js     creación, física y render de la constelación
+  gestures.js      reglas de pose (palma abierta, puño) y máquina de estados del gesto
+  particles.js     creación, física y render de la constelación (disperso / formado)
   preview.js       vista previa de la cámara y marcadores de la palma
   config.js        constantes para afinar colores, fuerzas y radios
 ```
