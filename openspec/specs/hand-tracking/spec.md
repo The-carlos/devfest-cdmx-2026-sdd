@@ -18,7 +18,7 @@ La app SHALL solicitar acceso a la cámara al cargar la página y, una vez conce
 - **AND** el resto de la app (la constelación) sigue funcionando sin interacción
 
 ### Requirement: Detección de manos
-La app SHALL detectar hasta 2 manos de forma simultánea y SHALL exponer, para cada mano detectada, sus 21 puntos de referencia (landmarks) y la posición del centro de la palma en coordenadas de pantalla.
+La app SHALL detectar hasta 2 manos de forma simultánea y SHALL exponer, para cada mano detectada, sus 21 puntos de referencia (landmarks), la posición del centro de la palma en coordenadas de pantalla y si es la mano derecha o la izquierda **de la persona** (no del espectador).
 
 #### Scenario: Una mano frente a la cámara
 - **WHEN** una mano aparece frente a la cámara
@@ -31,6 +31,10 @@ La app SHALL detectar hasta 2 manos de forma simultánea y SHALL exponer, para c
 #### Scenario: La mano sale del cuadro
 - **WHEN** una mano que estaba detectada sale del campo de visión de la cámara
 - **THEN** la app deja de reportarla en el siguiente cuadro procesado
+
+#### Scenario: Identificar la mano derecha
+- **WHEN** la persona levanta su mano derecha frente a la cámara
+- **THEN** la app reporta esa mano como la derecha
 
 ### Requirement: Vista en espejo
 La posición de las manos SHALL reportarse en espejo, de modo que mover la mano hacia la derecha de la persona se refleje como un movimiento hacia la derecha en la pantalla.
