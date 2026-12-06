@@ -33,6 +33,8 @@ export const CONFIG = {
   palmHoldMs: 200, // tiempo que la palma debe sostenerse abierta para "armar" el gesto
   armedTimeoutMs: 2000, // tiempo para cerrar el puño después de abrir la palma
   fistConfirmFrames: 2, // detecciones seguidas con puño para confirmar
+  peaceConfirmFrames: 3, // detecciones seguidas con ✌️ para explotar (filtra la ✌️ fugaz al cerrar el puño)
+  explosionForce: 40, // velocidad inicial de las partículas más cercanas a la palma al explotar
 
   // Detección de manos (recursos locales, sin CDN)
   modelPath: "/models/hand_landmarker.task",

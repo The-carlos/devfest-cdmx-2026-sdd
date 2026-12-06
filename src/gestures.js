@@ -33,14 +33,25 @@ export function isFist(lm) {
   return FINGERS.every((finger) => fingerRatio(lm, finger) < CONFIG.fingerFoldedRatio);
 }
 
+// ✌️: índice y medio extendidos, anular y meñique doblados (el pulgar se ignora).
+export function isPeace(lm) {
+  const [index, middle, ring, pinky] = FINGERS.map((finger) => fingerRatio(lm, finger));
+  const up = (ratio) => ratio > CONFIG.fingerExtendedRatio;
+  const down = (ratio) => ratio < CONFIG.fingerFoldedRatio;
+  return up(index) && up(middle) && down(ring) && down(pinky);
+}
+
 // Máquina de estados del gesto "palma abierta -> puño" con la mano derecha:
 //   idle --(palma abierta sostenida)--> armed --(puño confirmado)--> emite "form"
 //   armed --(2 s sin palma abierta o se va la mano)--> idle
+// En paralelo, la ✌️ de la mano derecha emite "explode" una sola vez por pose (disparo por flanco).
 export function createGestureDetector() {
   let state = "idle";
   let openSince = null;
   let lastOpen = 0;
   let fistFrames = 0;
+  let peaceFrames = 0;
+  let peaceFired = false;
   let lastHands = null;
   let lastResult = { events: [], armedHands: [] };
 
@@ -48,6 +59,8 @@ export function createGestureDetector() {
     state = "idle";
     openSince = null;
     fistFrames = 0;
+    peaceFrames = 0;
+    peaceFired = false;
   }
 
   // Llamar en cada cuadro. Solo evalúa cuando hay una detección nueva (getHands() cambia de arreglo).
@@ -82,6 +95,17 @@ export function createGestureDetector() {
         fistFrames = 0;
         if (now - lastOpen > CONFIG.armedTimeoutMs) reset();
       }
+    }
+
+    if (right && isPeace(right.worldLandmarks)) {
+      peaceFrames++;
+      if (peaceFrames >= CONFIG.peaceConfirmFrames && !peaceFired) {
+        events.push({ type: "explode", hand: right });
+        peaceFired = true;
+      }
+    } else {
+      peaceFrames = 0;
+      peaceFired = false;
     }
 
     lastResult = { events, armedHands: state === "armed" ? [right] : [] };

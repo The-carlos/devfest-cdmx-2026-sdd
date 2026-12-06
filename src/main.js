@@ -74,6 +74,7 @@ async function main() {
     const { events, armedHands } = gestures.update(hands, time);
     for (const event of events) {
       if (event.type === "form") constellation.form();
+      if (event.type === "explode") constellation.explode(event.hand.palm.x, event.hand.palm.y);
     }
 
     constellation.update(hands, time);

@@ -114,6 +114,21 @@ export async function createConstellation(canvas) {
     spreadAcrossScreen();
   }
 
+  // Explota desde (x, y): un empujón de velocidad hacia afuera, mayor cerca del punto. El resorte las regresa solas.
+  function explode(cx, cy) {
+    if (!formed) return;
+    const reach = Math.min(width, height) / 2;
+    for (let i = 0; i < count; i++) {
+      const dx = x[i] - cx;
+      const dy = y[i] - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      const jitter = 0.7 + Math.random() * 0.6; // evita que la explosión se vea como un anillo perfecto
+      const speed = CONFIG.explosionForce * (0.3 + 0.7 * Math.exp(-d / reach)) * jitter;
+      vx[i] += (dx / d) * speed;
+      vy[i] += (dy / d) * speed;
+    }
+  }
+
   // Un paso de física. Formado: resorte hacia el texto + ruido de reposo.
   // Disperso: deriva lenta y rebote en los bordes. En ambos: repulsión y viento de cada mano.
   function update(hands, time) {
@@ -189,6 +204,7 @@ export async function createConstellation(canvas) {
     draw,
     form,
     scatter,
+    explode,
     get count() {
       return count;
     },

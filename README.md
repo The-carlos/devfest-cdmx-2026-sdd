@@ -9,7 +9,9 @@ Miles de partículas en los colores de Google flotan dispersas por la pantalla. 
 1. Muestra tu **mano derecha** a la cámara con la palma completamente abierta (los cinco dedos extendidos). Cuando la app la reconoce, aparece un anillo con los colores de Google sobre tu palma.
 2. Antes de 2 segundos, **cierra la mano en puño**: se forma el texto.
 
-La mano izquierda no activa el gesto. Si la app confunde tus manos, cambia `swapHandedness` a `true` en `src/config.js`.
+Con el texto formado, haz **✌️ con la mano derecha** (índice y medio separados en V, los demás dedos doblados) y las partículas explotan desde tu palma; en un par de segundos el texto se vuelve a armar solo. Para explotar otra vez, deshaz la ✌️ y repítela.
+
+La mano izquierda no activa los gestos. Si la app confunde tus manos, cambia `swapHandedness` a `true` en `src/config.js`.
 
 Construido siguiendo el flujo de [OpenSpec](https://github.com/Fission-AI/OpenSpec): las especificaciones viven en `openspec/specs/` y cada cambio (propuesta, diseño y tareas) en `openspec/changes/`.
 
@@ -49,7 +51,7 @@ Abre http://localhost:5173 y acepta el permiso de cámara.
 src/
   main.js          arranque, loop de animación y teclas
   handTracking.js  cámara + MediaPipe -> getHands()
-  gestures.js      reglas de pose (palma abierta, puño) y máquina de estados del gesto
+  gestures.js      reglas de pose (palma abierta, puño, ✌️) y eventos de los gestos
   particles.js     creación, física y render de la constelación (disperso / formado)
   preview.js       vista previa de la cámara y marcadores de la palma
   config.js        constantes para afinar colores, fuerzas y radios
