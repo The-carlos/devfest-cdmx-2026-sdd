@@ -13,6 +13,20 @@ La mano izquierda no activa el gesto. Si la app confunde tus manos, cambia `swap
 
 Construido siguiendo el flujo de [OpenSpec](https://github.com/Fission-AI/OpenSpec): las especificaciones viven en `openspec/specs/` y cada cambio (propuesta, diseño y tareas) en `openspec/changes/`.
 
+## Cómo se construyó
+
+Cada funcionalidad es un ciclo de OpenSpec (`propose` → `apply` → `archive`) con tres commits en el historial:
+
+| Ciclo | Change | Cuándo |
+|-------|--------|--------|
+| Constelación + manos como viento | `add-particle-constellation` | antes de la charla |
+| Palma abierta → puño forma el texto | `add-fist-to-form-text` | antes de la charla |
+| ✌️ explota la constelación | *en vivo* | en la charla |
+| Palma izquierda limpia la pantalla | *en vivo* | en la charla |
+| La idea del público | *en vivo* | en la charla |
+
+Los changes terminados están en `openspec/changes/archive/`. Las ramas `rescate/*` guardan el resultado del ensayo de los ciclos en vivo, por si algo falla en el escenario.
+
 ## Requisitos
 
 - Node.js 20 o superior
