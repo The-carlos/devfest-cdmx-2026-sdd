@@ -4,6 +4,8 @@ Demo web para la charla **"Stop Vibe Coding, Start Spec Coding: Spec-Driven Deve
 
 Miles de partículas en los colores de Google flotan dispersas por la pantalla. La cámara detecta tus manos con el `hand_landmarker` de MediaPipe directamente en el navegador: **abre la palma de tu mano derecha y ciérrala en puño** para que las partículas formen "DevFest CDMX". Después, tus manos dispersan las partículas como si fueran viento y estas regresan a su lugar.
 
+📑 **Slides de la charla:** [docs/slides.pdf](docs/slides.pdf)
+
 ## El gesto
 
 1. Muestra tu **mano derecha** a la cámara con la palma completamente abierta (los cinco dedos extendidos). Cuando la app la reconoce, aparece un anillo con los colores de Google sobre tu palma.
